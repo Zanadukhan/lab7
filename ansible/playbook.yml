@@ -1,0 +1,43 @@
+- name: Configure web servers
+  hosts: all
+  become: yes
+  tasks:
+
+    - name: Update apt cache
+      ansible.builtin.apt:
+        update_cache: yes
+        upgrade: dist
+      become: true
+
+    - name: Install nginx
+      ansible.builtin.package:
+        name: nginx
+        state: latest
+
+    - name: create directory structure for web documents
+      file:
+        path: /web/html/
+        state: directory
+        mode: "777"
+
+    - name: copy nginx conf file to server
+      ansible.builtin.copy:
+        src: ../files/nginx.conf
+        dest: /etc/nginx/sites-available/default
+
+    - name: create link to nginx config file to enable it
+      file:
+        src: /etc/nginx/sites-available/default
+        dest: /etc/nginx/sites-enabled/default
+        state: link
+
+    - name: Generate index.html file from template
+      template:
+        src: ../templates/index.html.j2
+        dest: /web/html/index.html
+
+    - name: reload nginx service
+      service:
+        name: nginx
+        state: reloaded
+        enabled: true
